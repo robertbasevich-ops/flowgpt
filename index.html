@@ -212,6 +212,29 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
 .welcome-skip{display:block;margin:12px auto 0;border:0;background:none;color:var(--muted);padding:6px}
 @media(max-width:760px){.welcome-grid{grid-template-columns:1fr}.welcome-card{padding:22px}.welcome-brand{margin-bottom:18px}.welcome-features{grid-template-columns:1fr 1fr}.welcome-feature{min-height:96px}}
 
+/* product menus and utility dialogs */
+.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.menu-grid .rowbtn{border:1px solid var(--edge);background:var(--glass);min-height:58px;font-size:13px}
+#utility{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;padding:18px;
+  background:rgba(5,20,28,.48);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#utility.on{display:flex}
+.utility-card{width:min(680px,100%);max-height:min(820px,calc(100vh - 36px));overflow:auto;border:1px solid var(--edge);border-radius:28px;
+  background-image:linear-gradient(135deg,var(--s1),var(--s2));background-color:var(--glass-2);box-shadow:var(--shadow),var(--spec);padding:20px}
+.utility-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.utility-head h2{margin:0;font-size:24px}
+.plan-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.plan{border:1px solid var(--edge);border-radius:18px;padding:16px;background:var(--glass);box-shadow:var(--spec)}
+.plan.featured{outline:2px solid var(--accent)}
+.plan h3{margin:0 0 4px}.plan .price{font-size:28px;font-weight:800}.plan ul{padding-left:18px;font-size:13px;color:var(--muted)}
+.plan button{width:100%;border-radius:11px;padding:9px;border:1px solid var(--edge);background:var(--accent);color:var(--accent-ink)}
+.policy{color:var(--muted);font-size:14px}.policy h3{color:var(--ink);margin-top:18px}
+.usage-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.usage-bar{height:8px;border-radius:999px;background:var(--field);overflow:hidden;margin:5px 0 14px}.usage-bar i{display:block;height:100%;width:32%;border-radius:999px;background:var(--accent)}
+.prompt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.prompt-grid button{border:1px solid var(--edge);border-radius:14px;padding:12px;text-align:left;background:var(--glass);min-height:72px}
+.prompt-grid b{display:block;margin-bottom:4px}.prompt-grid span{font-size:12px;color:var(--muted)}
+@media(max-width:620px){.plan-grid{grid-template-columns:1fr}.prompt-grid{grid-template-columns:1fr}}
+
 @media (prefers-reduced-motion:reduce){body::before{animation:none}.icon,.primary,#send,.chip,#modes button{transition:none}}
 @supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
   :root{--glass:rgba(255,255,255,.9);--glass-2:rgba(255,255,255,.94);--bot:rgba(255,255,255,.94)}
@@ -379,6 +402,13 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
     <div class="hint">Without a key the free service allows one reply about every 15 seconds. A free key removes most of the wait. It stays on this device.</div>
     <div class="sec">Chat</div>
     <button class="rowbtn" id="saveBtn" type="button">Save this chat as a text file</button>
+    <div class="menu-grid">
+      <button class="rowbtn" id="accountBtn" type="button">Account</button>
+      <button class="rowbtn" id="promptsBtn" type="button">Prompt ideas</button>
+      <button class="rowbtn" id="pricingBtn" type="button">Plans & pricing</button>
+      <button class="rowbtn" id="usageBtn" type="button">Usage</button>
+      <button class="rowbtn" id="privacyBtn" type="button">Privacy & Terms</button>
+    </div>
     <button class="rowbtn danger" id="clearBtn" type="button">Delete all chats</button>
   </div>
 </aside>
@@ -396,6 +426,10 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
     <button type="button" id="attachX" aria-label="Remove photo">×</button>
   </div>
   <form id="form">
+    <button class="icon" id="fileBtn" type="button" aria-label="Attach document" title="Attach document">
+      <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L8 8m4-4l4 4"/><path d="M5 15v4h14v-4"/></svg>
+    </button>
+    <input id="documentFile" type="file" accept=".txt,.md,.csv,.json,.js,.html,.css,.py,.pdf,.doc,.docx" hidden>
     <button class="icon" id="camBtn" type="button" aria-label="Camera">
       <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
     </button>
@@ -414,6 +448,13 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
       <button class="icon" id="modelsClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div id="modelList"></div>
+  </div>
+</div>
+
+<div id="utility" role="dialog" aria-modal="true" aria-label="FlowGPT information">
+  <div class="utility-card">
+    <div class="utility-head"><h2 id="utilityTitle">FlowGPT</h2><button class="icon" id="utilityClose" type="button" aria-label="Close">×</button></div>
+    <div id="utilityBody"></div>
   </div>
 </div>
 
@@ -539,6 +580,8 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
     store.chats.slice().reverse().forEach(function(c){
       var li=el('li',c.id===store.active?'on':'');
       var t=el('button','t',c.title);t.type='button';t.onclick=function(){if(busy)return;store.active=c.id;persist();render();closeMenu()};
+      t.title='Double-click to rename';
+      t.ondblclick=function(e){e.preventDefault();e.stopPropagation();var name=prompt('Rename chat',c.title);if(name&&name.trim()){c.title=name.trim().slice(0,60);persist();renderMenu()}};
       var x=el('button','x','×');x.type='button';x.setAttribute('aria-label','Delete chat '+c.title);
       x.onclick=function(){if(busy)return;store.chats=store.chats.filter(function(k){return k.id!==c.id});
         if(!store.chats.length)store.chats=[newChat()];if(c.id===store.active)store.active=store.chats[store.chats.length-1].id;persist();render()};
@@ -754,6 +797,58 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
     armed=false;this.textContent='Delete all chats';store={chats:[newChat()],active:null};store.active=store.chats[0].id;persist();render();closeMenu();
   };
 
+  /* ---------- pricing, prompts, usage, and privacy ---------- */
+  var utility=$('utility');
+  function openUtility(title,html){$('utilityTitle').textContent=title;$('utilityBody').innerHTML=html;utility.classList.add('on')}
+  function closeUtility(){utility.classList.remove('on')}
+  $('utilityClose').onclick=closeUtility;
+  utility.onclick=function(e){if(e.target===utility)closeUtility()};
+  $('accountBtn').onclick=function(){
+    closeMenu();var account=load('flowgpt-account',null);
+    var info=account?'<p><b>'+esc(account.name||'Member')+'</b><br>'+esc(account.email||'')+'</p>':'<p>No account is saved on this device.</p>';
+    openUtility('Account',info+'<button type="button" class="primary" id="accountOpen" style="width:100%;height:44px;border-radius:12px">'+(account?'Manage account':'Sign up or sign in')+'</button>');
+  };
+  $('pricingBtn').onclick=function(){
+    closeMenu();
+    openUtility('Plans & pricing','<div class="plan-grid">'+
+      '<div class="plan"><h3>Free</h3><div class="price">$0</div><p>Everyday AI</p><ul><li>Chat and voice</li><li>Free image generation</li><li>Local chat history</li></ul><button type="button" data-plan="Free">Use Free</button></div>'+
+      '<div class="plan featured"><h3>Plus</h3><div class="price">$12<small>/mo</small></div><p>More power</p><ul><li>Priority responses</li><li>Higher usage limits</li><li>Advanced models</li></ul><button type="button" data-plan="Plus">Choose Plus</button></div>'+
+      '<div class="plan"><h3>Pro</h3><div class="price">$29<small>/mo</small></div><p>For creators</p><ul><li>Highest limits</li><li>Custom instructions</li><li>Early features</li></ul><button type="button" data-plan="Pro">Choose Pro</button></div>'+
+      '</div>');
+  };
+  $('promptsBtn').onclick=function(){
+    closeMenu();
+    var prompts=[
+      ['Writing','Draft a professional email','Draft a warm, professional email for the following topic: '],
+      ['Learning','Explain a topic','Explain this topic in simple steps, with a short example: '],
+      ['Planning','Build a plan','Create a practical 7-day plan for: '],
+      ['Coding','Write code','Write clear, commented code for: '],
+      ['Creative','Create an idea','Brainstorm 10 original ideas for: '],
+      ['Image','Make an image','/image a bright, detailed illustration of ']
+    ];
+    var html='<div class="prompt-grid">'+prompts.map(function(p){return '<button type="button" data-prompt="'+p[2]+'"><b>'+p[0]+': '+p[1]+'</b><span>Tap to add a prompt</span></button>'}).join('')+'</div>';
+    openUtility('Prompt ideas',html);
+  };
+  $('usageBtn').onclick=function(){
+    closeMenu();var msgs=0;store.chats.forEach(function(c){msgs+=c.msgs.length});
+    openUtility('Usage','<div class="usage-row"><b>Messages this session</b><span>'+msgs+'</span></div><div class="usage-bar"><i></i></div>'+
+      '<div class="usage-row"><b>Model</b><span>'+($('modelBtnName')?$('modelBtnName').textContent:'Auto')+'</span></div>'+
+      '<div class="usage-row"><b>Chat storage</b><span>On this device</span></div>'+
+      '<div class="usage-row"><b>File uploads</b><span>Text and documents</span></div>'+
+      '<p class="hint">Usage shown here is local preview information.</p>');
+  };
+  $('privacyBtn').onclick=function(){
+    closeMenu();
+    openUtility('Privacy & Terms','<div class="policy"><h3>Privacy</h3><p>Chat history and account preferences are stored locally in this browser. Do not enter secrets or sensitive information in a public preview.</p><h3>Terms</h3><p>FlowGPT is a starter experience. AI answers can be incomplete or incorrect and should be reviewed before important use.</p><h3>Data controls</h3><p>You can delete chat history from the menu. Account data on this device can be removed with your browser storage settings.</p></div>');
+  };
+  utility.addEventListener('click',function(e){
+    if(e.target&&e.target.id==='accountOpen'){closeUtility();$('welcome').classList.remove('hide');return}
+    var prompt=e.target.closest&&e.target.closest('[data-prompt]');
+    if(prompt){closeUtility();closeMenu();input.value=prompt.dataset.prompt;input.focus();updateComposer();return}
+    var plan=e.target.closest&&e.target.closest('[data-plan]');
+    if(plan){closeUtility();openUtility(plan.dataset.plan+' plan','<div class="policy"><h3>'+plan.dataset.plan+' selected</h3><p>This plan is a preview. No payment or account upgrade has been made.</p></div>')}
+  });
+
   /* ---------- model catalog + picker ---------- */
   var PRESET_LIST=[
     {id:'auto',name:'Auto',tag:'Default',desc:'Lets the free service choose its default model. A good all-rounder when you are not sure which to pick.',best:['everyday questions','explanations','general chat'],prefer:[],sys:''},
@@ -896,6 +991,24 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
       if(d){pending=d;closeCam();showAttach();input.focus()}else camMsg.textContent='That file could not be read as an image.';
     })};
     r.readAsDataURL(f);
+  };
+  $('fileBtn').onclick=function(){if(!busy)$('documentFile').click()};
+  $('documentFile').onchange=function(){
+    var f=this.files&&this.files[0];this.value='';if(!f)return;
+    if(f.size>5*1024*1024){openUtility('File upload','<p class="policy">Choose a file smaller than 5 MB.</p>');return}
+    var ext=(f.name.split('.').pop()||'').toLowerCase();
+    if(ext==='pdf'||ext==='doc'||ext==='docx'){
+      input.value='Please help me understand this attached file: '+f.name+'. ';
+      input.focus();updateComposer();return;
+    }
+    var r=new FileReader();
+    r.onload=function(){
+      var text=String(r.result||'').slice(0,10000);
+      input.value='The following file is named '+f.name+':\n\n'+text+'\n\nPlease summarize or answer: ';
+      input.focus();updateComposer();
+    };
+    r.onerror=function(){openUtility('File upload','<p class="policy">That file could not be read. Try a text, Markdown, CSV, JSON, or code file.</p>')};
+    r.readAsText(f);
   };
 
   /* ---------- live voice ---------- */
