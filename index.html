@@ -178,6 +178,40 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
 .icon,.primary,#send,.chip,#modes button{transition:transform .15s ease,background-color .15s ease}
 .icon:active,.primary:active,#send:active,.chip:active,#modes button:active{transform:scale(.95)}
 
+/* first-visit welcome */
+#welcome{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:18px;
+  background:rgba(8,31,40,.48);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);
+  transition:opacity .24s ease,visibility .24s ease}
+#welcome.hide{opacity:0;visibility:hidden;pointer-events:none}
+.welcome-card{width:min(920px,100%);max-height:calc(100vh - 36px);overflow:auto;border-radius:32px;border:1px solid var(--edge);
+  background-image:linear-gradient(135deg,var(--s1),var(--s2));background-color:var(--glass-2);
+  box-shadow:0 28px 80px rgba(7,42,55,.28),var(--spec);padding:clamp(22px,5vw,52px)}
+.welcome-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:clamp(24px,5vw,56px);align-items:center}
+.welcome-brand{display:flex;align-items:center;gap:10px;margin-bottom:28px;font-size:18px;font-weight:800}
+.welcome-mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:white;
+  background:linear-gradient(135deg,#67d6f4,#087897);box-shadow:0 8px 22px rgba(11,110,138,.28)}
+.welcome-copy h2{margin:0 0 12px;font-size:clamp(38px,7vw,72px);line-height:.98;letter-spacing:-.055em}
+.welcome-copy h2 span{color:var(--accent)}
+.welcome-copy>p{margin:0 0 24px;max-width:580px;font-size:clamp(17px,2vw,21px);color:var(--muted)}
+.welcome-features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.welcome-feature{min-height:118px;border:1px solid var(--edge);border-radius:18px;padding:14px;
+  background:var(--glass);box-shadow:var(--spec)}
+.welcome-feature b{display:block;margin:8px 0 4px}
+.welcome-feature span{font-size:13px;color:var(--muted)}
+.feature-icon{font-size:20px}
+.auth-card{border:1px solid var(--edge);border-radius:24px;padding:18px;background:var(--glass);box-shadow:var(--shadow),var(--spec)}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--edge);border-radius:14px;padding:3px;margin-bottom:14px}
+.auth-tabs button{border:0;border-radius:10px;background:transparent;padding:9px;color:var(--muted)}
+.auth-tabs button.on{background:var(--panel);color:var(--ink);box-shadow:var(--spec);font-weight:700}
+.auth-card h3{margin:4px 0 4px;font-size:24px}
+.auth-card>p{margin:0 0 16px;font-size:14px;color:var(--muted)}
+.auth-card label{display:block;margin:10px 0 6px;font-size:13px;font-weight:700}
+.auth-card input{width:100%;height:46px;border:1px solid var(--edge);border-radius:12px;padding:0 12px;background:var(--field)}
+.auth-card .primary{width:100%;margin-top:14px;height:46px;border-radius:12px}
+.auth-note{margin-top:12px;text-align:center;font-size:12px;color:var(--muted)}
+.welcome-skip{display:block;margin:12px auto 0;border:0;background:none;color:var(--muted);padding:6px}
+@media(max-width:760px){.welcome-grid{grid-template-columns:1fr}.welcome-card{padding:22px}.welcome-brand{margin-bottom:18px}.welcome-features{grid-template-columns:1fr 1fr}.welcome-feature{min-height:96px}}
+
 @media (prefers-reduced-motion:reduce){body::before{animation:none}.icon,.primary,#send,.chip,#modes button{transition:none}}
 @supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
   :root{--glass:rgba(255,255,255,.9);--glass-2:rgba(255,255,255,.94);--bot:rgba(255,255,255,.94)}
@@ -276,6 +310,41 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
 </style>
 </head>
 <body>
+<section id="welcome" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+  <div class="welcome-card">
+    <div class="welcome-brand"><span class="welcome-mark">F</span> FlowGPT</div>
+    <div class="welcome-grid">
+      <div class="welcome-copy">
+        <h2 id="welcomeTitle">Ideas move faster with <span>FlowGPT.</span></h2>
+        <p>Ask questions, create images, write code, and have natural voice conversations—all in one simple workspace.</p>
+        <div class="welcome-features">
+          <div class="welcome-feature"><div class="feature-icon">✦</div><b>Great answers</b><span>Clear help across thousands of topics.</span></div>
+          <div class="welcome-feature"><div class="feature-icon">◈</div><b>Create with AI</b><span>Turn ideas into text and images.</span></div>
+          <div class="welcome-feature"><div class="feature-icon">⌁</div><b>Talk naturally</b><span>Use live voice for hands-free chats.</span></div>
+        </div>
+      </div>
+      <div class="auth-card">
+        <div class="auth-tabs" role="tablist" aria-label="Account option">
+          <button type="button" class="on" id="signupTab" role="tab" aria-selected="true">Sign up</button>
+          <button type="button" id="signinTab" role="tab" aria-selected="false">Sign in</button>
+        </div>
+        <h3 id="authTitle">Create your account</h3>
+        <p id="authDescription">Start exploring FlowGPT today.</p>
+        <form id="authForm">
+          <label id="nameLabel" for="authName">Name</label>
+          <input id="authName" type="text" autocomplete="name" placeholder="Your name">
+          <label for="authEmail">Email</label>
+          <input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com">
+          <label for="authPassword">Password</label>
+          <input id="authPassword" type="password" autocomplete="new-password" required minlength="6" placeholder="At least 6 characters">
+          <button class="primary" type="submit" id="authSubmit">Create free account</button>
+        </form>
+        <div class="auth-note">Free starter preview — account data stays on this device.</div>
+      </div>
+    </div>
+    <button type="button" class="welcome-skip" id="welcomeSkip">Continue without an account</button>
+  </div>
+</section>
 <header>
   <button class="icon" id="menuBtn" type="button" aria-label="Open menu" aria-controls="drawer" aria-expanded="false">
     <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
@@ -934,6 +1003,34 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
   window.addEventListener('resize',pad);
   input.addEventListener('input',pad);
   if(window.ResizeObserver)new ResizeObserver(pad).observe($('bottom'));
+
+  /* ---------- first-visit welcome ---------- */
+  var welcome=$('welcome'), welcomeMode='signup';
+  function closeWelcome(){welcome.classList.add('hide');save('flowgpt-welcome-seen','true')}
+  function setWelcomeMode(next){
+    welcomeMode=next;
+    var signup=welcomeMode==='signup';
+    $('signupTab').classList.toggle('on',signup);$('signupTab').setAttribute('aria-selected',String(signup));
+    $('signinTab').classList.toggle('on',!signup);$('signinTab').setAttribute('aria-selected',String(!signup));
+    $('nameLabel').style.display=signup?'block':'none';$('authName').style.display=signup?'block':'none';
+    $('authName').required=signup;$('authPassword').autocomplete=signup?'new-password':'current-password';
+    $('authTitle').textContent=signup?'Create your account':'Welcome back';
+    $('authDescription').textContent=signup?'Start exploring FlowGPT today.':'Sign in to continue to FlowGPT.';
+    $('authSubmit').textContent=signup?'Create free account':'Sign in';
+  }
+  $('signupTab').onclick=function(){setWelcomeMode('signup')};
+  $('signinTab').onclick=function(){setWelcomeMode('signin')};
+  $('welcomeSkip').onclick=closeWelcome;
+  $('authForm').onsubmit=function(e){
+    e.preventDefault();
+    var email=$('authEmail').value.trim();
+    if(!email)return;
+    var profile={email:email,name:welcomeMode==='signup'?($('authName').value.trim()||'FlowGPT member'):'Member',mode:welcomeMode};
+    save('flowgpt-account',profile);save('flowgpt-welcome-seen','true');
+    closeWelcome();
+  };
+  setWelcomeMode('signup');
+  if(load('flowgpt-welcome-seen','false')==='true')welcome.classList.add('hide');
   pad();
   updateComposer();
 
