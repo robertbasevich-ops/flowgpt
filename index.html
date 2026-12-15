@@ -398,9 +398,9 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
     </div>
     <div class="sec">Assistant instructions</div>
     <textarea id="sys" aria-label="Assistant instructions"></textarea>
-    <div class="sec">Free key (optional)</div>
+    <div class="sec">Pollinations API key (optional)</div>
     <input id="keyIn" type="password" autocomplete="off" placeholder="Paste a key from enter.pollinations.ai" aria-label="Optional Pollinations key">
-    <div class="hint">Without a key the free service allows one reply about every 15 seconds. A free key removes most of the wait. It stays on this device.</div>
+    <div class="hint">Anonymous AI is limited by the provider to one reply every 45 seconds per shared network. Your own Pollinations key uses that key’s quota and may incur charges. It stays in this browser; never share it.</div>
     <div class="sec">Chat</div>
     <button class="rowbtn" id="saveBtn" type="button">Save this chat as a text file</button>
     <div class="menu-grid">
@@ -611,7 +611,6 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
   }
 
   /* ---------- AI: text ---------- */
-  function flat(c){return typeof c==='string'?c:(c&&c[0]&&c[0].text)||''}
   function apiMsgs(){
     var ms=cur().msgs.filter(function(m){return m.kind!=='image'}).slice(isFast()?-8:-20),withImg=[];
     ms.forEach(function(m,i){if(m.img)withImg.push(i)});withImg=withImg.slice(-2);
@@ -625,21 +624,7 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
     if(liveHint)s+='\n\nThis is a live voice conversation. Reply in one to three short, natural spoken sentences. No markdown, lists or code blocks.';
     s=s.trim();return s?[{role:'system',content:s}].concat(a):a;
   }
-  var lastReq=0, GAP=15500;
-  function noteWait(n){
-    statusEl.textContent='Free service limit: waiting '+n+'s…';
-    try{if(live.on&&orb.dataset.state==='thinking')lState.textContent='Thinking… ('+n+'s free-service wait)'}catch(e){}
-  }
-  async function pause(ms){
-    var end=Date.now()+ms;
-    while(Date.now()<end){
-      if(aborter&&aborter.signal.aborted){var e=new Error('aborted');e.name='AbortError';throw e}
-      noteWait(Math.ceil((end-Date.now())/1000));
-      await new Promise(function(r){setTimeout(r,250)});
-    }
-    statusEl.textContent=busy?'Working…':'';
-    try{if(live.on&&orb.dataset.state==='thinking')lState.textContent='Thinking…'}catch(e){}
-  }
+  var limitedUntil=0;
   async function readErr(res){
     var txt='';try{txt=await res.text()}catch(e){}
     var msg=txt;
@@ -654,16 +639,26 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
     var headers={'Content-Type':'application/json'};if(key)headers.Authorization='Bearer '+key;
     var vision=apiMsgs().some(function(m){return typeof m.content!=='string'});
     var P=preset(), fast=isFast(), pick=settings.model||'auto';
+    if(key&&!PRESETS[pick]&&modelList.indexOf(pick)<0){
+      await loadModels();modelsLoaded=true;
+      if(modelList.indexOf(pick)<0){settings.model='auto';save('flowgpt-settings',settings);updateChip();pick='auto';P=preset();fast=isFast()}
+    }
     var avail=function(list){return modelList.length?list.filter(function(n){return modelList.indexOf(n)>-1}):list};
-    var models=vision?['openai','openai-large']:(P?(pick==='auto'?[null,'openai']:avail(P.prefer).concat([null])):[pick,null]);   /* null = the service's default free model */
-    if(liveHint&&!vision&&pick==='auto')models=avail(['openai-fast']).concat([null]);
+    var models;
+    if(!key){
+      models=['openai-fast'];
+    }else{
+      models=vision?avail(['openai/gpt-5.4-nano','openai/gpt-5.4-mini']):(P?(pick==='auto'?avail(['openai-fast','openai/gpt-5.4-nano']):avail(P.prefer).concat(avail(['openai-fast']))):[pick]);
+      if(!models.length)models=['openai-fast'];
+      if(liveHint&&!vision&&pick==='auto')models=avail(['openai-fast']).length?avail(['openai-fast']):['openai-fast'];
+    }
     var lastErr='', limited=false, noCredit=false;
-    if(!key)await pause(lastReq+GAP-Date.now());
+    if(vision&&!key)throw new Error('The free anonymous model currently supports text only. Add your own Pollinations API key and select a vision-enabled model to ask about images.');
+    if(!key&&limitedUntil>Date.now())throw new Error('The free AI provider limits replies to one every 45 seconds per shared network. Try again in about '+Math.ceil((limitedUntil-Date.now())/1000)+' seconds, or add your own Pollinations API key in the menu. A key may use paid credits.');
     outer:
     for(var i=0;i<models.length;i++){
-      for(var a=0;a<2;a++){
+      for(var a=0;a<1;a++){
         try{
-          lastReq=Date.now();
           var body={messages:apiMsgs()};if(models[i])body.model=models[i];if(fast)body.max_tokens=500;
           var res=await fetch(url,{method:'POST',headers:headers,signal:sig,body:JSON.stringify(body)});
           if(res.ok){
@@ -676,9 +671,8 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
           if(res.status===402&&models[i]&&!/limit|retry|too many|rate|wait/i.test(detail)){break}   /* this model is not free: try the next one */
           if(res.status===429||res.status===402){
             if(key&&res.status===402){noCredit=true;break outer}
-            /* anonymous tier answers 402 or 429 when you are over the free limit: wait, then retry once */
-            var m=detail.match(/retry after (\d+)\s*s/i), w=Math.min(60,Math.max(m?(+m[1]+1):16,3));
-            if(a===0){GAP=Math.max(15500,w*1000);await pause(w*1000);continue}
+            var m=detail.match(/retry after (\d+)\s*s/i), w=Math.max(m?(+m[1]):45,1);
+            limitedUntil=Date.now()+w*1000;
             limited=true;break outer;
           }
           if(res.status===401||res.status===403){lastErr+=' (check your API key)';break outer}
@@ -687,15 +681,7 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
       }
     }
     if(noCredit)throw new Error('Your Pollinations key has no credit left ('+lastErr+'). Clear the key box in the menu to use the free tier, or add credit at enter.pollinations.ai.');
-    if(limited)throw new Error('The free service is limiting requests right now ('+lastErr+'). Wait about 30 seconds and send again, or add a key in the menu.');
-    if(!key){
-      try{
-        var ms=apiMsgs(),lastUser='';
-        for(var k=ms.length-1;k>=0;k--){if(ms[k].role==='user'){lastUser=flat(ms[k].content);break}}
-        var r2=await fetch('https://text.pollinations.ai/'+encodeURIComponent(lastUser.slice(0,1500))+'?system='+encodeURIComponent((settings.sys||'').slice(0,400)),{signal:sig});
-        if(r2.ok){var t2=await r2.text();if(t2){onText(t2);return t2}}
-      }catch(e){if(e&&e.name==='AbortError')throw e}
-    }
+    if(limited)throw new Error('Free anonymous AI is limited to one reply every 45 seconds per shared network. The provider rejected this request ('+lastErr+'). Try again after its stated wait, or add your own Pollinations API key in the menu; a key may use paid credits.');
     throw new Error('Could not get a reply ('+(lastErr||'unknown error')+'). Check your internet connection and try again in a moment.');
   }
 
@@ -874,9 +860,9 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
 
   /* ---------- model catalog + picker ---------- */
   var PRESET_LIST=[
-    {id:'auto',name:'Auto',tag:'Default',desc:'Lets the free service choose its default model. A good all-rounder when you are not sure which to pick.',best:['everyday questions','explanations','general chat'],prefer:[],sys:''},
-    {id:'flowfast',name:'Flow Fast',tag:'Speed',fast:true,desc:'Short, quick replies from the fastest model available, with a shorter memory so answers come back sooner.',best:['quick facts','simple questions','voice chat'],prefer:['openai-fast'],sys:'Be quick and brief: answer in at most three short sentences unless the user asks for detail or code.'},
-    {id:'flowpro',name:'Flow Pro',tag:'Quality',desc:'Aims for the biggest model the service offers for free. Slower, but better on long or demanding requests.',best:['detailed explanations','long answers','harder questions'],prefer:['openai-large'],sys:'Give thorough, well-organised answers. Be accurate, and say so when you are unsure.'},
+    {id:'auto',name:'Auto',tag:'Default',desc:'Uses the currently available model. The free anonymous service currently provides openai-fast; FlowGPT modes change instructions, not the underlying model.',best:['everyday questions','explanations','general chat'],prefer:[],sys:''},
+    {id:'flowfast',name:'Flow Fast',tag:'Speed',fast:true,desc:'Uses the available model with shorter instructions and memory for brief replies.',best:['quick facts','simple questions','voice chat'],prefer:['openai-fast'],sys:'Be quick and brief: answer in at most three short sentences unless the user asks for detail or code.'},
+    {id:'flowpro',name:'Flow Pro',tag:'Quality',desc:'Uses the available model with more detailed instructions for demanding requests. It does not unlock a different model on the free anonymous service.',best:['detailed explanations','long answers','harder questions'],prefer:['openai-large'],sys:'Give thorough, well-organised answers. Be accurate, and say so when you are unsure.'},
     {id:'flowcode',name:'Flow Code',tag:'Coding',desc:'A programmer mode. Writes working code, explains bugs and points out edge cases. Code blocks get a Run button for JavaScript, Python and HTML.',best:['writing functions and small apps','debugging errors','explaining code'],prefer:['qwen-coder','openai-large'],sys:'You are an expert software engineer. Give correct, runnable code in fenced blocks that name the language, then a short explanation. Prefer simple solutions and mention edge cases. If you need the error message or the code, ask for it. For runnable examples prefer JavaScript, Python or a single HTML file.'},
     {id:'flowthink',name:'Flow Think',tag:'Reasoning',desc:'Works through problems step by step before giving the answer. Slower, but better on tricky questions.',best:['math and logic puzzles','planning and decisions','comparing options'],prefer:['deepseek-reasoning','openai-large'],sys:'Think carefully and step by step. Show the key steps briefly, check your work, then state the final answer clearly on its own line.'},
     {id:'flowwrite',name:'Flow Write',tag:'Writing',desc:'Drafts and polishes emails, essays, posts and stories in the tone you ask for.',best:['emails and messages','essays and posts','rewriting and proofreading'],prefer:[],sys:'You are a skilled writing assistant. Match the tone and length the user asks for. When rewriting, keep their meaning and voice. If the audience or tone is unclear, make a sensible choice and say what you assumed.'},
@@ -887,7 +873,8 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
     {id:'flowcoach',name:'Flow Coach',tag:'Planning',desc:'Turns goals into simple plans, schedules and checklists.',best:['study and workout plans','trip planning','breaking big tasks down'],prefer:[],sys:'You are a practical coach. Turn the user\u2019s goal into a clear plan with concrete next steps, realistic timing and a short checklist. Ask at most one clarifying question, and only if something essential is missing.'}
   ];
   var PRESETS={};PRESET_LIST.forEach(function(x){PRESETS[x.id]=x});
-  var modelList=[], modelInfo={}, modelsLoaded=false;
+  var modelList=['openai-fast'], modelInfo={'openai-fast':{desc:'GPT-6 Luna, no reasoning (Azure)'}}, modelsLoaded=false;
+  if(!settings.key&&!PRESETS[settings.model]&&modelList.indexOf(settings.model)<0){settings.model='auto';save('flowgpt-settings',settings)}
   function preset(){return PRESETS[settings.model||'auto']||null}
   function isFast(){var P=preset();return !!(liveHint||(P&&P.fast))}
   function modelLabel(){var P=preset();return P?P.name:(settings.model||'Auto')}
@@ -917,12 +904,12 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
   function renderModels(){
     var box=$('modelList');box.innerHTML='';
     box.appendChild(el('div','mgroup','FlowGPT presets'));
-    box.appendChild(el('div','hint','Presets are FlowGPT modes: a model picked from the service plus special instructions. They are not separately trained models.'));
+    box.appendChild(el('div','hint','These are FlowGPT instruction styles, not separate models. Anonymous access currently provides openai-fast (listed by the service as GPT-6 Luna).'));
     PRESET_LIST.forEach(function(x){box.appendChild(card(x.id,x.name,x.tag,x.desc,x.best))});
     box.appendChild(el('div','mgroup','Models from the service'));
     var cu=settings.model||'auto',names=modelList.slice();
-    if(!PRESETS[cu]&&names.indexOf(cu)<0)names.unshift(cu);
-    box.appendChild(el('div','hint',names.length?'Loaded live. Descriptions come from the service when it gives one, otherwise they are a guess from the name. A model that is not free falls back to the default.':'No list has loaded yet. Tap Refresh list.'));
+    if(!PRESETS[cu]&&names.indexOf(cu)<0){settings.model='auto';save('flowgpt-settings',settings);cu='auto';updateChip()}
+    box.appendChild(el('div','hint',names.length?'These are the model IDs reported by the provider. Anonymous access currently includes openai-fast; other models may require a key and may cost money.':'No model list is available yet. Tap Refresh list.'));
     names.forEach(function(n){var i=modelInfo[n];box.appendChild(card(n,n,'Service',i&&i.desc?i.desc:'From its name: '+guess(n),null))});
     var r=el('button','cbtn','Refresh list');r.type='button';r.style.alignSelf='center';
     r.onclick=async function(){r.textContent='Refreshing…';modelsLoaded=true;await loadModels();renderModels()};
@@ -943,7 +930,7 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
           if(out.indexOf(n)<0)out.push(n);
           if(x&&x.description)info[n]={desc:String(x.description).slice(0,160)};
         });
-        if(out.length){modelList=out.sort();modelInfo=info;return}
+        if(out.length){modelList=out.sort();modelInfo=info;if(!PRESETS[settings.model]&&modelList.indexOf(settings.model)<0){settings.model='auto';save('flowgpt-settings',settings);updateChip()}return}
       }catch(e){}
     }
   }

@@ -30,6 +30,15 @@ The sign-in screen is a local demo only. There is no account server, no
 password authentication, and no payment processing. Do not enter a real
 password. Chat history and settings are stored in the browser on this device.
 
+AI service limits
+-----------------
+Anonymous AI access is provided by Pollinations and is currently limited to
+one reply every 45 seconds per shared network. FlowGPT sends the provider's
+currently listed anonymous model ID; its presets change the instructions, not
+the underlying model. The site cannot remove a network-wide provider limit.
+Adding a personal Pollinations API key uses that key's quota and may incur
+charges. Keys are stored in this browser only; never share them.
+
 Roblox Studio Builder generates Luau code and setup instructions only. It does
 not connect to Roblox accounts or directly edit/publish Studio projects. Never
 provide Roblox passwords, session cookies, or account tokens to the app. Review
