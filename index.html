@@ -95,8 +95,8 @@ header h1 span{color:var(--accent)}
 
 /* composer */
 #bottom{background:var(--panel);border-top:1px solid var(--line);padding:8px 12px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
-#modes{display:flex;gap:6px;margin-bottom:8px}
-#modes button{background:none;border:1px solid var(--line);border-radius:999px;padding:4px 14px;font-size:14px;color:var(--muted)}
+#modes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+#modes button{flex:0 0 auto;background:none;border:1px solid var(--line);border-radius:999px;padding:4px 14px;font-size:14px;color:var(--muted)}
 #modes button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:650}
 #form{display:flex;gap:8px}
 #input{flex:1;resize:none;max-height:150px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
@@ -420,6 +420,7 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
   <div id="modes" role="group" aria-label="Mode">
     <button type="button" data-m="chat">Chat</button>
     <button type="button" data-m="image">Make image</button>
+    <button type="button" data-m="roblox">Roblox Studio</button>
     <button type="button" class="mchip" id="modelChip" aria-label="Choose AI model">Auto</button>
   </div>
   <div class="attach hide" id="attach">
@@ -567,9 +568,24 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
   function render(){
     log.innerHTML='';var c=cur();
     if(!c.msgs.length){
-      var e=el('div','empty');e.innerHTML='<b>What shall we make?</b>Ask a question, write code and run it, or switch to Make image.';
+      var e=el('div','empty');
+      if(mode==='roblox'){
+        e.innerHTML='<b>Roblox Studio Builder</b>Describe a feature and get Luau scripts plus where to put them in Studio. Generated scripts still need review and testing.';
+        e.appendChild(el('p','hint','This creates code and instructions only. It does not connect to your Roblox account or edit Studio automatically. Never enter your Roblox password or account token here.'));
+      }else{
+        e.innerHTML='<b>What shall we make?</b>Ask a question, write code and run it, or switch to Make image.';
+      }
       var chips=el('div','chips');
-      [['Explain how rainbows form',''],['Write a Python game I can run','Write a short number guessing game in Python that I can run here.'],['A fox in a neon city','/image a fox in a neon-lit city at night, cinematic']].forEach(function(x){
+      var suggestions=mode==='roblox'?[
+        ['Obby checkpoints','Build an obby checkpoint system with respawns and a finish reward.'],
+        ['Coin leaderboard','Create a server-authoritative coin leaderboard and collectible coins.'],
+        ['Round-based game','Make a simple lobby and round system for a minigame.']
+      ]:[
+        ['Explain how rainbows form',''],
+        ['Write a Python game I can run','Write a short number guessing game in Python that I can run here.'],
+        ['A fox in a neon city','/image a fox in a neon-lit city at night, cinematic']
+      ];
+      suggestions.forEach(function(x){
         var b=el('button','chip',x[0]);b.type='button';b.onclick=function(){submit(x[1]||x[0])};chips.appendChild(b)});
       e.appendChild(chips);log.appendChild(e);
     }
@@ -590,7 +606,7 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
     });
     Array.prototype.forEach.call($('shape').children,function(b){b.classList.toggle('on',b.dataset.v===settings.shape)});
     Array.prototype.forEach.call($('modes').children,function(b){b.classList.toggle('on',b.dataset.m===mode)});
-    input.placeholder=mode==='image'?'Describe the image you want…':'Message FlowGPT…';
+    input.placeholder=mode==='image'?'Describe the image you want…':mode==='roblox'?'Describe a Roblox Studio feature to build…':'Message FlowGPT…';
     updateChip();
   }
 
@@ -604,6 +620,7 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
       return {role:m.role,content:m.content};
     });
     var s=(settings.sys||'').trim();
+    if(mode==='roblox')s+='\n\nYou are in Roblox Studio Builder mode. Help the user create Roblox Studio experiences by producing practical Luau code and implementation guidance. For each requested feature, explain exactly where each Script, LocalScript, ModuleScript, or object belongs; provide complete code in labeled Luau code fences; identify required RemoteEvents/RemoteFunctions and server/client responsibilities; and give concise Studio test steps. Prefer server-authoritative validation for gameplay and never trust client-supplied rewards, purchases, or permissions. Do not claim you changed their Roblox project, account, or published anything: this browser cannot connect to or edit Roblox Studio. Never ask for Roblox passwords, session cookies, or account tokens. Be clear that generated code needs review and testing.';
     var P0=preset();if(P0&&P0.sys)s+='\n\n'+P0.sys;
     if(liveHint)s+='\n\nThis is a live voice conversation. Reply in one to three short, natural spoken sentences. No markdown, lists or code blocks.';
     s=s.trim();return s?[{role:'system',content:s}].concat(a):a;
@@ -785,7 +802,7 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
   }
   $('newBtn').onclick=startNew;$('newBtn2').onclick=startNew;
   $('shape').onclick=function(e){var b=e.target.closest('button');if(!b)return;settings.shape=b.dataset.v;save('flowgpt-settings',settings);renderMenu()};
-  $('modes').onclick=function(e){var b=e.target.closest('button');if(!b||!b.dataset.m)return;mode=b.dataset.m;renderMenu();input.focus()};
+  $('modes').onclick=function(e){var b=e.target.closest('button');if(!b||!b.dataset.m)return;mode=b.dataset.m;render();input.focus()};
   $('sys').value=settings.sys;$('keyIn').value=settings.key||'';$('keyIn').oninput=function(){settings.key=this.value.trim();save('flowgpt-settings',settings);modelsLoaded=false};$('sys').oninput=function(){settings.sys=this.value;save('flowgpt-settings',settings)};
   $('saveBtn').onclick=function(){
     var c=cur();if(!c.msgs.length)return;
