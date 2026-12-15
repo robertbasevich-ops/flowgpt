@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <title>FlowGPT</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b6e8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="FlowGPT">
+<link rel="icon" href="assets/flowgpt-mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{
   --bg:#edf3f5; --panel:#ffffff; --ink:#14292f; --muted:#587278; --line:#d2e0e4;
@@ -190,6 +197,7 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
 .welcome-brand{display:flex;align-items:center;gap:10px;margin-bottom:28px;font-size:18px;font-weight:800}
 .welcome-mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:white;
   background:linear-gradient(135deg,#67d6f4,#087897);box-shadow:0 8px 22px rgba(11,110,138,.28)}
+.welcome-mark img{display:block;width:100%;height:100%;border-radius:inherit}
 .welcome-copy h2{margin:0 0 12px;font-size:clamp(38px,7vw,72px);line-height:.98;letter-spacing:-.055em}
 .welcome-copy h2 span{color:var(--accent)}
 .welcome-copy>p{margin:0 0 24px;max-width:580px;font-size:clamp(17px,2vw,21px);color:var(--muted)}
@@ -328,7 +336,7 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
 <body>
 <section id="welcome" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
   <div class="welcome-card">
-    <div class="welcome-brand"><span class="welcome-mark">F</span> FlowGPT</div>
+    <div class="welcome-brand"><span class="welcome-mark"><img src="assets/flowgpt-mark.svg" alt=""></span> FlowGPT</div>
     <div class="welcome-grid">
       <div class="welcome-copy">
         <h2 id="welcomeTitle">Ideas move faster with <span>FlowGPT.</span></h2>
@@ -399,6 +407,8 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
       <button class="rowbtn" id="accountBtn" type="button">Account</button>
       <button class="rowbtn" id="promptsBtn" type="button">Prompt ideas</button>
       <button class="rowbtn" id="privacyBtn" type="button">Privacy & Terms</button>
+      <button class="rowbtn" id="installBtn" type="button">Install FlowGPT</button>
+      <button class="rowbtn" id="downloadAppBtn" type="button">Download app ZIP</button>
     </div>
     <button class="rowbtn danger" id="clearBtn" type="button">Delete all chats</button>
   </div>
@@ -794,6 +804,29 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
   function closeUtility(){utility.classList.remove('on')}
   $('utilityClose').onclick=closeUtility;
   utility.onclick=function(e){if(e.target===utility)closeUtility()};
+  var installPrompt=null,installButton=$('installBtn');
+  function updateInstallButton(){installButton.textContent=installPrompt?'Install FlowGPT':'Add FlowGPT to your home screen'}
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();installPrompt=e;updateInstallButton()});
+  window.addEventListener('appinstalled',function(){installPrompt=null;installButton.textContent='FlowGPT is installed'});
+  installButton.onclick=async function(){
+    if(installPrompt){
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      installPrompt=null;updateInstallButton();return;
+    }
+    var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+    openUtility('Install FlowGPT','<div class="policy"><p>'+(ios?
+      'In Safari, tap Share, then choose <b>Add to Home Screen</b>.':
+      'Open your browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.')+
+      '</p><p>The app shell and logo are included in this package. AI replies require an internet connection.</p></div>');
+  };
+  $('downloadAppBtn').onclick=function(){
+    var link=document.createElement('a');link.href='./FlowGPT-App.zip';link.download='FlowGPT-App.zip';
+    document.body.appendChild(link);link.click();link.remove();closeMenu();
+  };
+  if(navigator.serviceWorker){
+    navigator.serviceWorker.register('./service-worker.js').catch(function(err){console.warn('Offline install support could not be enabled:',err)});
+  }
   $('accountBtn').onclick=function(){
     closeMenu();var account=load('flowgpt-account',null);
     var info=account?'<p><b>'+esc(account.name||'Member')+'</b><br>'+esc(account.email||'')+'</p>':'<p>No account is saved on this device.</p>';
