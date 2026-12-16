@@ -421,7 +421,6 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
   <div id="modes" role="group" aria-label="Mode">
     <button type="button" data-m="chat">Chat</button>
     <button type="button" data-m="image">Make image</button>
-    <button type="button" data-m="roblox">Roblox Studio</button>
     <button type="button" class="mchip" id="modelChip" aria-label="Choose AI model">Auto</button>
   </div>
   <div class="attach hide" id="attach">
@@ -559,18 +558,9 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
     log.innerHTML='';var c=cur();
     if(!c.msgs.length){
       var e=el('div','empty');
-      if(mode==='roblox'){
-        e.innerHTML='<b>Roblox Studio Builder</b>Describe a feature and get Luau scripts plus where to put them in Studio. Generated scripts still need review and testing.';
-        e.appendChild(el('p','hint','This creates code and instructions only. It does not connect to your Roblox account or edit Studio automatically. Never enter your Roblox password or account token here.'));
-      }else{
-        e.innerHTML='<b>What shall we make?</b>Ask a question, write code and run it. Image generation is not connected.';
-      }
+      e.innerHTML='<b>What shall we make?</b>Ask a question, write code and run it. Image generation is not connected.';
       var chips=el('div','chips');
-      var suggestions=mode==='roblox'?[
-        ['Obby checkpoints','Build an obby checkpoint system with respawns and a finish reward.'],
-        ['Coin leaderboard','Create a server-authoritative coin leaderboard and collectible coins.'],
-        ['Round-based game','Make a simple lobby and round system for a minigame.']
-      ]:[
+      var suggestions=[
         ['Explain how rainbows form',''],
         ['Write a Python game I can run','Write a short number guessing game in Python that I can run here.'],
         ['Write a fox scene','Write a vivid scene about a fox in a neon-lit city at night.']
@@ -596,7 +586,7 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
     });
     Array.prototype.forEach.call($('shape').children,function(b){b.classList.toggle('on',b.dataset.v===settings.shape)});
     Array.prototype.forEach.call($('modes').children,function(b){b.classList.toggle('on',b.dataset.m===mode)});
-    input.placeholder=mode==='image'?'Image generation is not connected…':mode==='roblox'?'Describe a Roblox Studio feature to build…':'Message FlowGPT…';
+    input.placeholder=mode==='image'?'Image generation is not connected…':'Message FlowGPT…';
     updateChip();
   }
 
@@ -609,7 +599,6 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
       return {role:m.role,content:m.content};
     });
     var s=(settings.sys||'').trim();
-    if(mode==='roblox')s+='\n\nYou are in Roblox Studio Builder mode. Help the user create Roblox Studio experiences by producing practical Luau code and implementation guidance. For each requested feature, explain exactly where each Script, LocalScript, ModuleScript, or object belongs; provide complete code in labeled Luau code fences; identify required RemoteEvents/RemoteFunctions and server/client responsibilities; and give concise Studio test steps. Prefer server-authoritative validation for gameplay and never trust client-supplied rewards, purchases, or permissions. Do not claim you changed their Roblox project, account, or published anything: this browser cannot connect to or edit Roblox Studio. Never ask for Roblox passwords, session cookies, or account tokens. Be clear that generated code needs review and testing.';
     var P0=preset();if(P0&&P0.sys)s+='\n\n'+P0.sys;
     if(liveHint)s+='\n\nThis is a live voice conversation. Reply in one to three short, natural spoken sentences. No markdown, lists or code blocks.';
     s=s.trim();return s?[{role:'system',content:s}].concat(a):a;

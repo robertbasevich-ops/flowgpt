@@ -1,4 +1,4 @@
-var CACHE_NAME = 'flowgpt-shell-v8';
+var CACHE_NAME = 'flowgpt-shell-v9';
 var APP_FILES = [
   './',
   './index.html',
