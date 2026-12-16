@@ -340,10 +340,10 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
     <div class="welcome-grid">
       <div class="welcome-copy">
         <h2 id="welcomeTitle">Ideas move faster with <span>FlowGPT.</span></h2>
-        <p>Ask questions, create images, write code, and have natural voice conversations—all in one simple workspace.</p>
+        <p>Ask questions, explore ideas, write code, and have natural voice conversations—all in one simple workspace.</p>
         <div class="welcome-features">
           <div class="welcome-feature"><div class="feature-icon">✦</div><b>Great answers</b><span>Clear help across thousands of topics.</span></div>
-          <div class="welcome-feature"><div class="feature-icon">◈</div><b>Create with AI</b><span>Turn ideas into text and images.</span></div>
+          <div class="welcome-feature"><div class="feature-icon">◈</div><b>Create with AI</b><span>Explore ideas, draft text, and write code.</span></div>
           <div class="welcome-feature"><div class="feature-icon">⌁</div><b>Talk naturally</b><span>Use live voice for hands-free chats.</span></div>
         </div>
       </div>
@@ -390,7 +390,7 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
     <ul id="chatList"></ul>
     <div class="sec">AI model</div>
     <button class="modelbtn" id="modelBtn" type="button"><b id="modelBtnName">Auto</b><span id="modelBtnDesc"></span></button>
-    <div class="sec">Image shape</div>
+    <div class="sec">Image shape (inactive)</div>
     <div class="seg" id="shape">
       <button type="button" data-v="sq">Square</button>
       <button type="button" data-v="po">Tall</button>
@@ -401,6 +401,7 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
     <div class="sec">Pollinations API key (optional)</div>
     <input id="keyIn" type="password" autocomplete="off" placeholder="Paste a key from enter.pollinations.ai" aria-label="Optional Pollinations key">
     <div class="hint">Anonymous AI is limited by the provider to one reply every 45 seconds per shared network. Your own Pollinations key uses that key’s quota and may incur charges. It stays in this browser; never share it.</div>
+    <div class="hint">Image generation is not connected. GPT-6 Luna here is text-only; a ChatGPT subscription cannot be used directly by this website. No Pollinations images are generated or loaded.</div>
     <div class="sec">Chat</div>
     <button class="rowbtn" id="saveBtn" type="button">Save this chat as a text file</button>
     <div class="menu-grid">
@@ -540,23 +541,12 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
   function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 
   /* ---------- rendering ---------- */
-  var SIZES={sq:[1024,1024],po:[768,1024],wi:[1024,768]};
-  function imgUrl(prompt,seed){var s=SIZES[settings.shape]||SIZES.sq;
-    return 'https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)+'?width='+s[0]+'&height='+s[1]+'&seed='+seed+'&nologo=true&model=flux';}
   function botBubble(m,idx){
     var d=el('div','msg bot');
     if(m.kind==='image'){
-      var box=el('div','imgbox'), wait=el('div','wait','Drawing your image…'), im=new Image();
-      im.alt=m.prompt;
-      im.onload=function(){wait.remove()};
-      im.onerror=function(){wait.textContent='The image could not be loaded. Check your connection, then tap Redraw.'};
-      im.src=m.url; box.appendChild(im);box.appendChild(wait);d.appendChild(box);
-      d.appendChild(el('div','imgcap',m.prompt));
-      var tools=el('div','tools');
-      var a=el('a',null,'Open full size');a.href=m.url;a.target='_blank';a.rel='noopener';tools.appendChild(a);
-      var rd=el('button',null,'Redraw');rd.type='button';
-      rd.onclick=function(){m.url=imgUrl(m.prompt,Math.floor(Math.random()*1e6));persist();render()};
-      tools.appendChild(rd);d.appendChild(tools);
+      d.className='msg bot err';
+      d.textContent='This saved image was generated through Pollinations and is not shown. No Pollinations image is loaded or redrawn.';
+      return d;
     }else{
       d.innerHTML=md(m.content);
       var tools2=el('div','tools'),cp=el('button',null,'Copy');cp.type='button';
@@ -573,7 +563,7 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
         e.innerHTML='<b>Roblox Studio Builder</b>Describe a feature and get Luau scripts plus where to put them in Studio. Generated scripts still need review and testing.';
         e.appendChild(el('p','hint','This creates code and instructions only. It does not connect to your Roblox account or edit Studio automatically. Never enter your Roblox password or account token here.'));
       }else{
-        e.innerHTML='<b>What shall we make?</b>Ask a question, write code and run it, or switch to Make image.';
+        e.innerHTML='<b>What shall we make?</b>Ask a question, write code and run it. Image generation is not connected.';
       }
       var chips=el('div','chips');
       var suggestions=mode==='roblox'?[
@@ -583,7 +573,7 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
       ]:[
         ['Explain how rainbows form',''],
         ['Write a Python game I can run','Write a short number guessing game in Python that I can run here.'],
-        ['A fox in a neon city','/image a fox in a neon-lit city at night, cinematic']
+        ['Write a fox scene','Write a vivid scene about a fox in a neon-lit city at night.']
       ];
       suggestions.forEach(function(x){
         var b=el('button','chip',x[0]);b.type='button';b.onclick=function(){submit(x[1]||x[0])};chips.appendChild(b)});
@@ -606,7 +596,7 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
     });
     Array.prototype.forEach.call($('shape').children,function(b){b.classList.toggle('on',b.dataset.v===settings.shape)});
     Array.prototype.forEach.call($('modes').children,function(b){b.classList.toggle('on',b.dataset.m===mode)});
-    input.placeholder=mode==='image'?'Describe the image you want…':mode==='roblox'?'Describe a Roblox Studio feature to build…':'Message FlowGPT…';
+    input.placeholder=mode==='image'?'Image generation is not connected…':mode==='roblox'?'Describe a Roblox Studio feature to build…':'Message FlowGPT…';
     updateChip();
   }
 
@@ -709,7 +699,7 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
   async function submit(text){
     if(busy)return;text=(text||'').trim();if(!text&&pending)text='Describe this image.';if(!text)return;
     var c=cur(),m=text.match(/^\/(?:image|img|draw)\s+([\s\S]+)/i);
-    var wantImg=mode==='image'||!!m||wantsImage(text), prompt=m?m[1]:text;
+    var wantImg=mode==='image'||!!m||wantsImage(text);
     var wasEmpty=!c.msgs.length;
     var img=wantImg?null:pending;
     c.msgs.push(img?{role:'user',content:text,img:img}:{role:'user',content:text});
@@ -719,8 +709,8 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
     if(wasEmpty)log.innerHTML='';
     addUser(text,img);renderMenu();
     if(wantImg){
-      var im={role:'assistant',kind:'image',prompt:prompt,url:imgUrl(prompt,Math.floor(Math.random()*1e6))};
-      c.msgs.push(im);persist();log.appendChild(botBubble(im));scrollDown();return;
+      var unavailable='Image generation is not connected. GPT-6 Luna here is a text-only Pollinations model, and a ChatGPT subscription cannot be used directly from this website. OpenAI image generation requires its separate API and key. No Pollinations image was sent.';
+      c.msgs.push({role:'assistant',content:unavailable});persist();log.appendChild(botBubble(c.msgs[c.msgs.length-1]));scrollDown();return;
     }
     stopFlag=false;setBusy(true);
     var b=el('div','msg bot typing');log.appendChild(b);scrollDown();
@@ -811,7 +801,7 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
   $('sys').value=settings.sys;$('keyIn').value=settings.key||'';$('keyIn').oninput=function(){settings.key=this.value.trim();save('flowgpt-settings',settings);modelList=settings.key?[]:['openai-fast'];modelInfo=settings.key?{}:{'openai-fast':{desc:'GPT-6 Luna, no reasoning (Azure)'}};modelsLoaded=false};$('sys').oninput=function(){settings.sys=this.value;save('flowgpt-settings',settings)};
   $('saveBtn').onclick=function(){
     var c=cur();if(!c.msgs.length)return;
-    var txt=c.msgs.map(function(m){return (m.role==='user'?'You: ':'FlowGPT: ')+(m.kind==='image'?'[image] '+m.prompt+' '+m.url:m.content)}).join('\n\n');
+    var txt=c.msgs.map(function(m){return (m.role==='user'?'You: ':'FlowGPT: ')+(m.kind==='image'?'[image unavailable] '+m.prompt:m.content)}).join('\n\n');
     var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download='FlowGPT-chat.txt';document.body.appendChild(a);a.click();a.remove();
   };
   var armed=false;
@@ -862,7 +852,7 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
       ['Planning','Build a plan','Create a practical 7-day plan for: '],
       ['Coding','Write code','Write clear, commented code for: '],
       ['Creative','Create an idea','Brainstorm 10 original ideas for: '],
-      ['Image','Make an image','/image a bright, detailed illustration of ']
+      ['Visual description','Describe an imaginary scene','Write a vivid visual description of ']
     ];
     var html='<div class="prompt-grid">'+prompts.map(function(p){return '<button type="button" data-prompt="'+p[2]+'"><b>'+p[0]+': '+p[1]+'</b><span>Tap to add a prompt</span></button>'}).join('')+'</div>';
     openUtility('Prompt ideas',html);
@@ -879,7 +869,7 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
 
   /* ---------- model catalog + picker ---------- */
   var PRESET_LIST=[
-    {id:'auto',name:'Auto',tag:'Default',desc:'Uses GPT-6 Luna (openai-fast) through Pollinations for text. Image requests are sent to image generation automatically, regardless of the selected text model.',best:['everyday questions','explanations','general chat'],prefer:[],sys:''},
+    {id:'auto',name:'Auto',tag:'Default',desc:'Uses GPT-6 Luna (openai-fast) through Pollinations for text. Image generation is not connected; this site does not use Pollinations images.',best:['everyday questions','explanations','general chat'],prefer:[],sys:''},
     {id:'flowfast',name:'Flow Fast',tag:'Speed',fast:true,desc:'Uses the available model with shorter instructions and memory for brief replies.',best:['quick facts','simple questions','voice chat'],prefer:['openai-fast'],sys:'Be quick and brief: answer in at most three short sentences unless the user asks for detail or code.'},
     {id:'flowpro',name:'Flow Pro',tag:'Quality',desc:'Uses the available model with more detailed instructions for demanding requests. It does not unlock a different model on the free anonymous service.',best:['detailed explanations','long answers','harder questions'],prefer:['openai-large'],sys:'Give thorough, well-organised answers. Be accurate, and say so when you are unsure.'},
     {id:'flowcode',name:'Flow Code',tag:'Coding',desc:'A programmer mode. Writes working code, explains bugs and points out edge cases. Code blocks get a Run button for JavaScript, Python and HTML.',best:['writing functions and small apps','debugging errors','explaining code'],prefer:['qwen-coder','openai-large'],sys:'You are an expert software engineer. Give correct, runnable code in fenced blocks that name the language, then a short explanation. Prefer simple solutions and mention edge cases. If you need the error message or the code, ask for it. For runnable examples prefer JavaScript, Python or a single HTML file.'},
@@ -888,7 +878,7 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
     {id:'flowstudy',name:'Flow Study',tag:'Tutor',desc:'Explains ideas simply, with examples, then checks your understanding with a quick question.',best:['homework help','learning a new topic','exam practice'],prefer:[],sys:'You are a patient tutor. Explain in plain language with a concrete example, build up from the basics, and finish with one short question to check understanding. For homework, show the method as well as the answer.'},
     {id:'flowbrief',name:'Flow Brief',tag:'Summaries',desc:'Turns long text into a one-line summary, key points and action items. Paste the text and send.',best:['articles and notes','meeting notes','pulling out action items'],prefer:[],sys:'You summarise text. Give a one-sentence summary, then the key points as short bullets, then any action items or open questions. Do not add facts that are not in the text.'},
     {id:'flowtranslate',name:'Flow Translate',tag:'Languages',desc:'Translates naturally between languages and points out tricky phrases or more formal and casual options.',best:['translating messages','learning phrases','tone and politeness'],prefer:[],sys:'You are a translator. Translate the user\u2019s text into the language they ask for, or into English if they write in another language. Keep the tone natural. Give the translation first, then a short note on anything tricky, or a more formal or casual option. For non-Latin scripts, add pronunciation.'},
-    {id:'flowmuse',name:'Flow Muse',tag:'Ideas',desc:'A brainstorming partner for names, stories, gifts and projects. It can also write detailed prompts to use with Make image.',best:['brainstorming and naming','story ideas','prompts for Make image'],prefer:[],sys:'You are a creative brainstorming partner. Offer a varied list of fresh, specific ideas, then say which one you like best and why. If asked for an image prompt, write one vivid, detailed sentence covering subject, style, lighting and mood.'},
+    {id:'flowmuse',name:'Flow Muse',tag:'Ideas',desc:'A brainstorming partner for names, stories, gifts and projects. It can also write vivid prompts for an image tool.',best:['brainstorming and naming','story ideas','visual descriptions'],prefer:[],sys:'You are a creative brainstorming partner. Offer a varied list of fresh, specific ideas, then say which one you like best and why. If asked for an image prompt, write one vivid, detailed sentence covering subject, style, lighting and mood.'},
     {id:'flowcoach',name:'Flow Coach',tag:'Planning',desc:'Turns goals into simple plans, schedules and checklists.',best:['study and workout plans','trip planning','breaking big tasks down'],prefer:[],sys:'You are a practical coach. Turn the user\u2019s goal into a clear plan with concrete next steps, realistic timing and a short checklist. Ask at most one clarifying question, and only if something essential is missing.'}
   ];
   var PRESETS={};PRESET_LIST.forEach(function(x){PRESETS[x.id]=x});
@@ -923,7 +913,7 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
   function renderModels(){
     var box=$('modelList');box.innerHTML='';
     box.appendChild(el('div','mgroup','FlowGPT presets'));
-    box.appendChild(el('div','hint','These are FlowGPT instruction styles, not separate models. Pollinations lists openai-fast as GPT-6 Luna. Ask for a picture in Chat to generate one automatically, regardless of the selected text model.'));
+    box.appendChild(el('div','hint','These are FlowGPT instruction styles, not separate models. Pollinations lists openai-fast as GPT-6 Luna, a text-only model. ChatGPT image generation is not available from this static site.'));
     PRESET_LIST.forEach(function(x){box.appendChild(card(x.id,x.name,x.tag,x.desc,x.best))});
     box.appendChild(el('div','mgroup','Models from the service'));
     var cu=settings.model||'auto',names=modelList.slice();

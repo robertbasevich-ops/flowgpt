@@ -44,10 +44,10 @@ charges. Keys are stored in this browser only; never share them.
 
 Image requests
 --------------
-In Chat mode, asking to generate, make, draw, or create a picture, photo,
-illustration, or artwork automatically sends the prompt to image generation,
-independent of the selected text model. The image service has its own
-availability and limits.
+Image generation is not connected. GPT-6 Luna in the anonymous catalog is a
+text-only model, and a ChatGPT subscription cannot be called from this static
+site. OpenAI image generation requires its separate API and key. FlowGPT does
+not send image requests to Pollinations or load saved Pollinations images.
 
 Roblox Studio Builder generates Luau code and setup instructions only. It does
 not connect to Roblox accounts or directly edit/publish Studio projects. Never
