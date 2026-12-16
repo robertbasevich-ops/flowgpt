@@ -549,7 +549,7 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
       var box=el('div','imgbox'), wait=el('div','wait','Drawing your image…'), im=new Image();
       im.alt=m.prompt;
       im.onload=function(){wait.remove()};
-      im.onerror=function(){wait.textContent='The image did not load. The free service allows about one image every 45 seconds. Wait a bit, then tap Redraw.'};
+      im.onerror=function(){wait.textContent='The image could not be loaded. Check your connection, then tap Redraw.'};
       im.src=m.url; box.appendChild(im);box.appendChild(wait);d.appendChild(box);
       d.appendChild(el('div','imgcap',m.prompt));
       var tools=el('div','tools');
@@ -687,10 +687,17 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
 
   /* ---------- send ---------- */
   function setBusy(b){busy=b;send.textContent=b?'Stop':'Send';statusEl.textContent=b?'Working…':'';updateComposer()}
+  function wantsImage(text){
+    if(/^\s*(?:how\b|what\b|why\b|explain\b|teach\b|describe\b|(?:show|tell)\s+me\s+how\b)/i.test(text)&&
+      !/^\s*(?:please\s+)?(?:generate|create|make|draw|paint|render|produce)\b/i.test(text))return false;
+    return /\b(?:generate|create|make|draw|paint|render|produce)\b[\s\S]{0,100}\b(?:(?:an?|the)\s+|(?:me|us)\s+(?:(?:an?|the)\s+)?)?(?:image|picture|photo|photograph|illustration|artwork|logo|icon|poster|wallpaper|avatar|graphic)\b/i.test(text)||
+      /\b(?:image|picture|photo|photograph|illustration|artwork|logo|icon|poster|wallpaper|avatar|graphic)\s+of\b/i.test(text)||
+      /\bshow\s+me\s+(?:(?:an?|the)\s+)?(?:image|picture|photo|photograph|illustration|artwork|logo|icon|poster|wallpaper|avatar|graphic)\b/i.test(text);
+  }
   async function submit(text){
     if(busy)return;text=(text||'').trim();if(!text&&pending)text='Describe this image.';if(!text)return;
     var c=cur(),m=text.match(/^\/(?:image|img|draw)\s+([\s\S]+)/i);
-    var wantImg=mode==='image'||!!m, prompt=m?m[1]:text;
+    var wantImg=mode==='image'||!!m||wantsImage(text), prompt=m?m[1]:text;
     var wasEmpty=!c.msgs.length;
     var img=wantImg?null:pending;
     c.msgs.push(img?{role:'user',content:text,img:img}:{role:'user',content:text});
@@ -860,7 +867,7 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
 
   /* ---------- model catalog + picker ---------- */
   var PRESET_LIST=[
-    {id:'auto',name:'Auto',tag:'Default',desc:'Uses the currently available model. The free anonymous service currently provides openai-fast; FlowGPT modes change instructions, not the underlying model.',best:['everyday questions','explanations','general chat'],prefer:[],sys:''},
+    {id:'auto',name:'Auto',tag:'Default',desc:'Uses GPT-6 Luna (openai-fast) through Pollinations for text. Image requests are sent to image generation automatically, regardless of the selected text model.',best:['everyday questions','explanations','general chat'],prefer:[],sys:''},
     {id:'flowfast',name:'Flow Fast',tag:'Speed',fast:true,desc:'Uses the available model with shorter instructions and memory for brief replies.',best:['quick facts','simple questions','voice chat'],prefer:['openai-fast'],sys:'Be quick and brief: answer in at most three short sentences unless the user asks for detail or code.'},
     {id:'flowpro',name:'Flow Pro',tag:'Quality',desc:'Uses the available model with more detailed instructions for demanding requests. It does not unlock a different model on the free anonymous service.',best:['detailed explanations','long answers','harder questions'],prefer:['openai-large'],sys:'Give thorough, well-organised answers. Be accurate, and say so when you are unsure.'},
     {id:'flowcode',name:'Flow Code',tag:'Coding',desc:'A programmer mode. Writes working code, explains bugs and points out edge cases. Code blocks get a Run button for JavaScript, Python and HTML.',best:['writing functions and small apps','debugging errors','explaining code'],prefer:['qwen-coder','openai-large'],sys:'You are an expert software engineer. Give correct, runnable code in fenced blocks that name the language, then a short explanation. Prefer simple solutions and mention edge cases. If you need the error message or the code, ask for it. For runnable examples prefer JavaScript, Python or a single HTML file.'},
@@ -904,7 +911,7 @@ header{top:calc(8px + env(safe-area-inset-top,0px));border-radius:24px;padding:5
   function renderModels(){
     var box=$('modelList');box.innerHTML='';
     box.appendChild(el('div','mgroup','FlowGPT presets'));
-    box.appendChild(el('div','hint','These are FlowGPT instruction styles, not separate models. Anonymous access currently provides openai-fast (listed by the service as GPT-6 Luna).'));
+    box.appendChild(el('div','hint','These are FlowGPT instruction styles, not separate models. Pollinations lists openai-fast as GPT-6 Luna. Ask for a picture in Chat to generate one automatically, regardless of the selected text model.'));
     PRESET_LIST.forEach(function(x){box.appendChild(card(x.id,x.name,x.tag,x.desc,x.best))});
     box.appendChild(el('div','mgroup','Models from the service'));
     var cu=settings.model||'auto',names=modelList.slice();

@@ -39,6 +39,13 @@ the underlying model. The site cannot remove a network-wide provider limit.
 Adding a personal Pollinations API key uses that key's quota and may incur
 charges. Keys are stored in this browser only; never share them.
 
+Image requests
+--------------
+In Chat mode, asking to generate, make, draw, or create a picture, photo,
+illustration, or artwork automatically sends the prompt to image generation,
+independent of the selected text model. The image service has its own
+availability and limits.
+
 Roblox Studio Builder generates Luau code and setup instructions only. It does
 not connect to Roblox accounts or directly edit/publish Studio projects. Never
 provide Roblox passwords, session cookies, or account tokens to the app. Review
