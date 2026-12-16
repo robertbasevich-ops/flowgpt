@@ -38,7 +38,8 @@ currently listed anonymous model ID; its presets change the instructions, not
 the underlying model. With a key, available models are loaded from the
 provider's chat-completions catalog. Stale model selections reset to Auto; an
 invalid model response retries once with a supported default. The site cannot
-remove a network-wide provider limit.
+remove a network-wide provider limit. FlowGPT adds no local cooldown or
+automatic retry after the provider rejects a request.
 Adding a personal Pollinations API key uses that key's quota and may incur
 charges. Keys are stored in this browser only; never share them.
 
